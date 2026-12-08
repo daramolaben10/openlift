@@ -100,3 +100,20 @@ def test_power_cli_validates_csv_cadence(tmp_path, freq, expected_exit):
         assert "Estimated Power" not in result.output
     else:
         assert "Estimated Power" in result.output
+
+
+def test_bundled_daily_example_loads():
+    from pathlib import Path
+    from openlift.core.experiment import load_experiment_config
+
+    example = Path(__file__).resolve().parents[1] / "examples" / "geo_lift_basic"
+    config = load_experiment_config(example / "experiment.yaml")
+    data = config.data
+    exp = config.experiment
+    wide = load_data(example / data.path, data.date_col, data.geo_col, data.outcome_col)
+    y_pre, _, _, y_post, *_ = make_features(
+        wide, exp.test_geo, exp.control_geos,
+        pd.Timestamp(exp.pre_period.start_date), pd.Timestamp(exp.pre_period.end_date),
+        pd.Timestamp(exp.post_period.start_date), pd.Timestamp(exp.post_period.end_date),
+    )
+    assert (len(y_pre), len(y_post)) == (92, 21)
