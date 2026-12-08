@@ -65,9 +65,13 @@ At minimum, OpenLift needs long-format geo time-series data:
 
 | column | description | example |
 | --- | --- | --- |
-| `date` | daily or weekly timestamp | `2026-01-01` |
+| `date` | daily date | `2026-01-01` |
 | `geo` | market, region, city, or country | `London` |
 | `outcome` | KPI to measure | `revenue`, `orders`, `conversions` |
+
+Measurement and power analysis require an outcome for every selected geography
+on each day in the analysis window. Weekly data are not supported. Record a zero
+only when it is a confirmed outcome; do not use it to fill a missing day.
 
 Recommended optional columns:
 

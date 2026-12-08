@@ -6,7 +6,11 @@ markets.
 
 ## Data Shape
 
-The minimum modelling dataset is daily or weekly geo-level data with:
+Measurement and power analysis require an outcome for every selected geography
+on each day in the analysis window. Weekly data are not supported. Record a zero
+only when it is a confirmed outcome; do not use it to fill a missing day.
+
+The minimum modelling dataset is daily geo-level data with:
 
 - `date`
 - `geo`

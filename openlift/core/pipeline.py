@@ -2,7 +2,7 @@ from typing import Dict, Any, List, Optional
 import pandas as pd
 import os
 
-from .io import load_data
+from .io import load_data, pivot_outcomes
 from .experiment import load_experiment_config, ExperimentConfig
 from .features import make_features
 from .model_pymc import build_model, fit_model
@@ -49,9 +49,12 @@ def run_geo_lift_df(
     chains: int = _MCMC_DEFAULTS["chains"],
     target_accept: float = _MCMC_DEFAULTS["target_accept"],
 ) -> Dict[str, Any]:
-    df[date_col] = pd.to_datetime(df[date_col])
-    df = df.groupby([date_col, geo_col], as_index=False)[outcome_col].sum()
-    df_wide = df.pivot(index=date_col, columns=geo_col, values=outcome_col).sort_index()
+    df_wide = pivot_outcomes(
+        df.assign(**{date_col: pd.to_datetime(df[date_col])}),
+        date_col,
+        geo_col,
+        outcome_col,
+    )
 
     from datetime import datetime
     def pars(d): return datetime.strptime(d, "%Y-%m-%d").date()

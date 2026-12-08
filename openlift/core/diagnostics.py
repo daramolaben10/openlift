@@ -57,7 +57,7 @@ class DataValidator:
         geos = self.df[self.geo_col].unique()
         has_gaps = False
         for g in geos:
-            geo_dates = self.df[self.df[self.geo_col] == g][self.date_col].sort_values()
+            geo_dates = self.df[self.df[self.geo_col] == g][self.date_col].dropna().drop_duplicates().sort_values()
             expected_days = (geo_dates.max() - geo_dates.min()).days + 1
             actual_days = len(geo_dates)
             if actual_days < expected_days:
@@ -65,7 +65,7 @@ class DataValidator:
                 break
         
         if has_gaps:
-            warnings.append("Date gaps detected in one or more geos. Models might interpolate data.")
+            warnings.append("Date gaps detected in one or more geos. Measurement and power analysis require a daily outcome for every selected geo.")
             score -= 15
 
         # Check 4: Period length and pre/post variance if the experiment window is known
