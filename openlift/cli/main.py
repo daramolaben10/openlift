@@ -90,7 +90,7 @@ def report(
 
 # ... (existing imports)
 from openlift.core.design import GeoMatcher, PowerAnalysis
-from openlift.core.io import load_data
+from openlift.core.io import load_data, load_long_data
 
 design_app = typer.Typer(help="Design assistant tools.")
 app.add_typer(design_app, name="design")
@@ -136,21 +136,22 @@ def power_analysis(
     control_list = [c.strip() for c in controls.split(",")]
     
     typer.echo(f"Loading data from {data}...")
-    df = load_data(data, date_col, geo_col, outcome_col)
-    
-    pa = PowerAnalysis(df, date_col, geo_col, outcome_col)
-    
-    typer.echo(f"Simulating power for {target} with {len(control_list)} controls...")
-    typer.echo(f"Effect size: {lift*100}%, Duration: {duration} days")
-    
-    result = pa.simulate_power(
-        target, 
-        control_list, 
-        effect_size_pct=lift,
-        test_duration_days=duration,
-        simulations=simulations
-    )
-    
+    try:
+        df = load_long_data(data, date_col, geo_col, outcome_col)
+        pa = PowerAnalysis(df, date_col, geo_col, outcome_col)
+        typer.echo(f"Simulating power for {target} with {len(control_list)} controls...")
+        typer.echo(f"Effect size: {lift*100}%, Duration: {duration} days")
+        result = pa.simulate_power(
+            target,
+            control_list,
+            effect_size_pct=lift,
+            test_duration_days=duration,
+            simulations=simulations,
+        )
+    except (FileNotFoundError, ValueError) as e:
+        typer.echo(f"Error: {e}", err=True)
+        raise typer.Exit(code=1) from e
+
     power = result["power"]
     typer.echo(f"Estimated Power: {power*100:.1f}%")
     if power >= 0.8:

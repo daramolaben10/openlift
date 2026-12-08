@@ -1,9 +1,8 @@
-import logging
 import pandas as pd
 import numpy as np
 from typing import Tuple, List, Optional
 
-logger = logging.getLogger(__name__)
+from .io import require_daily_outcomes
 
 class StandardScaler:
     def __init__(self):
@@ -46,29 +45,9 @@ def make_features(
     expected_pre_idx = pd.date_range(start=pre_start, end=pre_end, freq='D')
     expected_post_idx = pd.date_range(start=post_start, end=post_end, freq='D')
     
-    try:
-        # Reindex to ensure daily frequency. This introduces NaNs for missing days.
-        pre_df = df_wide.reindex(expected_pre_idx)
-        post_df = df_wide.reindex(expected_post_idx)
-        
-        # Missing days are treated as 0 (e.g. no conversions on that day).
-        pre_nan = int(pre_df.isna().sum().sum())
-        post_nan = int(post_df.isna().sum().sum())
-        if pre_nan or post_nan:
-            logger.warning(
-                "Imputed %d missing values with 0 in the pre-period and %d in the "
-                "post-period. If gaps are due to data quality issues rather than "
-                "genuine zero-activity days, results may be distorted.",
-                pre_nan,
-                post_nan,
-            )
-        pre_df = pre_df.fillna(0)
-        post_df = post_df.fillna(0)
-        
-    except Exception as e:
-        raise ValueError(f"Error reindexing dates: {e}")
-        
-    # Validation removed as we now explicitly handle missing data as 0.
+    geos = [test_geo, *control_geos]
+    pre_df = require_daily_outcomes(df_wide, expected_pre_idx, geos, "Pre-period")
+    post_df = require_daily_outcomes(df_wide, expected_post_idx, geos, "Post-period")
 
     # Extract Y (test geo)
     y_pre = pre_df[test_geo].values

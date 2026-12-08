@@ -5,6 +5,8 @@ from fastdtw import fastdtw
 from datetime import timedelta
 import logging
 
+from .io import pivot_outcomes, require_daily_outcomes
+
 logger = logging.getLogger(__name__)
 
 class GeoMatcher:
@@ -152,13 +154,19 @@ class PowerAnalysis:
         """
         from sklearn.linear_model import Ridge
         
-        # Prepare data — deduplicate before pivot
-        df_deduped = self.df.groupby([self.date_col, self.geo_col], as_index=False)[self.outcome_col].sum()
-        df_wide = df_deduped.pivot(index=self.date_col, columns=self.geo_col, values=self.outcome_col).sort_index()
-        
-        # User request: Treat missing days as 0 (e.g. no conversions/spend that day)
-        df_wide = df_wide.fillna(0)
-        
+        geos = [test_geo, *control_geos]
+        data = self.df[self.df[self.geo_col].isin(geos)]
+        dates = data[self.date_col].dropna()
+        if dates.empty:
+            raise ValueError("Power analysis: no daily observations for the selected geos.")
+        expected = pd.date_range(dates.min().normalize(), dates.max().normalize(), freq="D")
+        df_wide = require_daily_outcomes(
+            pivot_outcomes(data, self.date_col, self.geo_col, self.outcome_col),
+            expected,
+            geos,
+            "Power analysis",
+        )
+
         # We pick a random start date for the "experiment" within the available history
         # allowing for lookback_days before it.
         valid_starts = df_wide.index[lookback_days : -test_duration_days]
