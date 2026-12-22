@@ -8,6 +8,8 @@
 
 OpenLift is a free, open-source tool for geo-lift tests. Run a campaign in one market, keep similar markets as controls, and OpenLift estimates what would have happened without it. You get the lift, an honest range around it, and a recommendation: scale, hold, cut, or retest.
 
+**[Try the live demo](https://openlift-demo.streamlit.app/)**: example data is loaded, so just click Run Measurement. Please don't upload confidential data to the public demo.
+
 ![Actual sales against expected sales without the campaign, for the bundled example](assets/example-lift.png)
 
 ## Try it in two minutes
