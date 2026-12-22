@@ -33,7 +33,10 @@ class ExperimentRegistry:
             "decision": decision.get("decision"),
             "next_action": decision.get("next_action"),
         })
-        self.path.write_text(json.dumps(records[-100:], indent=2))
+        self._save(records[-100:])
+
+    def _save(self, records: List[Dict[str, Any]]) -> None:
+        self.path.write_text(json.dumps(records, indent=2))
 
     def scorecard(self) -> Dict[str, Any]:
         records = self.list()
@@ -50,3 +53,16 @@ class ExperimentRegistry:
             "average_lift_pct": avg_lift,
             "records": records,
         }
+
+
+class InMemoryRegistry(ExperimentRegistry):
+    """Keeps results in a list the caller owns, so nothing is written to disk."""
+
+    def __init__(self, records: List[Dict[str, Any]]):
+        self.records = records
+
+    def list(self) -> List[Dict[str, Any]]:
+        return [*self.records]
+
+    def _save(self, records: List[Dict[str, Any]]) -> None:
+        self.records[:] = records
