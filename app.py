@@ -350,10 +350,14 @@ if df is not None:
         with c2:
             control_geos = st.multiselect("Control Geos", [g for g in all_geos if g != test_geo], default=[g for g in all_geos if g != test_geo][:5], key="run_controls")
             
+        # Start with a usable split (first 80% before, the rest after); users set the real dates
+        default_pre_end = min_date + (max_date - min_date) * 0.8
+        default_post_start = min(default_pre_end + pd.Timedelta(days=1), max_date)
+
         col_dates = st.columns(4)
         pre_start = col_dates[0].date_input("Pre Start", min_date, min_value=min_date, max_value=max_date, key="run_pre_start")
-        pre_end = col_dates[1].date_input("Pre End", min_date, min_value=min_date, max_value=max_date, key="run_pre_end")
-        post_start = col_dates[2].date_input("Post Start", max_date, min_value=min_date, max_value=max_date, key="run_post_start")
+        pre_end = col_dates[1].date_input("Pre End", default_pre_end, min_value=min_date, max_value=max_date, key="run_pre_end")
+        post_start = col_dates[2].date_input("Post Start", default_post_start, min_value=min_date, max_value=max_date, key="run_post_start")
         post_end = col_dates[3].date_input("Post End", max_date, min_value=min_date, max_value=max_date, key="run_post_end")
         
         # --- External Covariates ---
@@ -876,8 +880,8 @@ if df is not None:
         st.subheader("Experiment Periods")
         mc_date_cols = st.columns(4)
         mc_pre_start = mc_date_cols[0].date_input("Pre Start", min_date, min_value=min_date, max_value=max_date, key="mc_pre_start")
-        mc_pre_end = mc_date_cols[1].date_input("Pre End", min_date, min_value=min_date, max_value=max_date, key="mc_pre_end")
-        mc_post_start = mc_date_cols[2].date_input("Post Start", max_date, min_value=min_date, max_value=max_date, key="mc_post_start")
+        mc_pre_end = mc_date_cols[1].date_input("Pre End", default_pre_end, min_value=min_date, max_value=max_date, key="mc_pre_end")
+        mc_post_start = mc_date_cols[2].date_input("Post Start", default_post_start, min_value=min_date, max_value=max_date, key="mc_post_start")
         mc_post_end = mc_date_cols[3].date_input("Post End", max_date, min_value=min_date, max_value=max_date, key="mc_post_end")
 
         # --- Run ---
