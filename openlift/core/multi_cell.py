@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 class CellConfig(BaseModel):
     """A single treatment cell in a multi-cell experiment."""
     name: str                    # e.g. "YouTube Only"
-    test_geos: List[str]         # e.g. ["Lagos", "Ibadan"]
+    test_geos: List[str]         # e.g. ["Manchester", "Leeds"]
     label: str = ""              # e.g. "Cell A"
 
     @field_validator("test_geos")

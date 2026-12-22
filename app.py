@@ -157,7 +157,7 @@ df = None
 
 if data_source == "Example data":
     uploaded_file = EXAMPLE_CSV
-    st.sidebar.caption("Simulated sales for four cities. The campaign ran in Lagos from 1 January 2025.")
+    st.sidebar.caption("Simulated sales for four cities. The campaign ran in Manchester from 1 January 2025.")
 
 elif data_source == "CSV Upload":
     uploaded_file = st.sidebar.file_uploader("Upload CSV (date, geo, outcome)", type=["csv"])
@@ -417,7 +417,7 @@ if df is not None:
         
         c1, c2 = st.columns(2)
         with c1:
-            test_geo = st.selectbox("Test Geo", all_geos, index=all_geos.index("Lagos") if is_example else 0, key="run_test")
+            test_geo = st.selectbox("Test Geo", all_geos, index=all_geos.index("Manchester") if is_example else 0, key="run_test")
         with c2:
             control_geos = st.multiselect("Control Geos", [g for g in all_geos if g != test_geo], default=[g for g in all_geos if g != test_geo][:5], key="run_controls")
             
@@ -447,7 +447,7 @@ if df is not None:
                 use_holidays = st.toggle("Control for Holidays", value=False, key="use_holidays")
                 if use_holidays:
                     country_options = [f"{code} — {name}" for code, name in SUPPORTED_COUNTRIES.items()]
-                    selected_country = st.selectbox("Country", country_options, index=0, key="holiday_country")
+                    selected_country = st.selectbox("Country", country_options, index=list(SUPPORTED_COUNTRIES).index("GB"), key="holiday_country")
                     cov_country_code = selected_country.split(" — ")[0]
                 else:
                     cov_country_code = None
@@ -457,8 +457,8 @@ if df is not None:
                 if use_weather:
                     # Try auto-detect from test geo
                     auto_coords = GEO_COORDINATES.get(test_geo.lower().strip()) if test_geo else None
-                    default_lat = auto_coords[0] if auto_coords else 6.45
-                    default_lon = auto_coords[1] if auto_coords else 3.40
+                    default_lat = auto_coords[0] if auto_coords else 53.48
+                    default_lon = auto_coords[1] if auto_coords else -2.24
                     
                     if auto_coords:
                         st.success(f"Auto-detected: {test_geo} → ({default_lat}, {default_lon})")

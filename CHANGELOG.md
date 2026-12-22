@@ -4,6 +4,7 @@
 
 - Add `demo.py`, a public demo with example data that saves nothing and asks for no credentials.
 - Show actual against expected outcome in the app, and a real histogram of the lift.
+- Use UK cities in the example data, templates and app defaults.
 - Include daily expected values in the results as `expected_without_campaign`.
 
 ## 3.1.0 - 2026-12-22

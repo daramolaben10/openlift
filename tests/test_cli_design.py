@@ -12,10 +12,10 @@ DATA = str(Path(__file__).resolve().parents[1] / "examples/geo_lift_basic/data.c
     "args, expected",
     [
         (["match", "--top-k", "3"], "1. "),
-        (["power", "--controls", "Ibadan,Benin", "--duration", "14", "--simulations", "3"], "Estimated Power"),
+        (["power", "--controls", "Leeds,Bristol", "--duration", "14", "--simulations", "3"], "Estimated Power"),
     ],
 )
 def test_design_commands_run_on_bundled_data(args, expected):
-    result = CliRunner().invoke(app, ["design", *args, "--data", DATA, "--target", "Lagos"])
+    result = CliRunner().invoke(app, ["design", *args, "--data", DATA, "--target", "Manchester"])
     assert result.exit_code == 0, result.output
     assert expected in result.output
