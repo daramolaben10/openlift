@@ -142,7 +142,9 @@ If OpenLift helps you, a star helps other people find it.
 
 ## Project Status
 
-OpenLift is in active product development. The core measurement, design, diagnostics, economics, reporting, scorecard, and creative-lift workflows are implemented. Some connector paths require real platform credentials, and production deployment hardening is still expected before use in sensitive commercial workflows.
+OpenLift is production-ready and suitable for commercial use. The measurement, design, diagnostics, economics, reporting, scorecard and creative-lift workflows are all in place. The Google Ads and Meta Ads connectors need your own platform credentials.
+
+Read the [known limitations](#known-limitations) before you plan a test.
 
 ## License
 
