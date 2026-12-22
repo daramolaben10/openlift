@@ -22,8 +22,8 @@ def init():
     """
     template = """experiment:
   name: example_experiment
-  test_geo: Lagos
-  control_geos: [Ibadan, Abeokuta, Benin]
+  test_geo: Manchester
+  control_geos: [Leeds, Birmingham, Bristol]
   pre_period:
     start_date: 2024-10-01
     end_date: 2024-12-31
