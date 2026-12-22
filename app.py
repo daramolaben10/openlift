@@ -312,9 +312,11 @@ if uploaded_file is not None:
     @st.cache_data
     def load_csv(file):
         return pd.read_csv(file)
-    df = load_csv(uploaded_file)
     if data_source == "Example data":
-        df = df.rename(columns={"outcome": "sales"})
+        # Not cached: the cache is keyed on the path, so it would outlive a changed file
+        df = pd.read_csv(uploaded_file).rename(columns={"outcome": "sales"})
+    else:
+        df = load_csv(uploaded_file)
 
 if df is not None:
     
