@@ -21,6 +21,25 @@ class StandardScaler:
             raise ValueError("Scaler not fitted")
         return (X - self.mean) / self.std
 
+MIN_WEEKLY_PRE_POINTS = 8
+
+
+def infer_step_days(index: pd.DatetimeIndex) -> int:
+    """Return 7 if every gap between dates is a whole number of weeks, else 1."""
+    gaps = pd.DatetimeIndex(index).unique().sort_values().to_series().diff().dropna().dt.days
+    return 7 if len(gaps) and (gaps % 7 == 0).all() else 1
+
+
+def period_index(
+    index: pd.DatetimeIndex, start: pd.Timestamp, end: pd.Timestamp, step_days: int
+) -> pd.DatetimeIndex:
+    """Every date expected between start and end, on the data's own weekly grid if weekly."""
+    if step_days == 1:
+        return pd.date_range(start=start, end=end, freq="D")
+    offset = (index.min() - start).days % step_days
+    return pd.date_range(start=start + pd.Timedelta(days=offset), end=end, freq=f"{step_days}D")
+
+
 def make_features(
     df_wide: pd.DataFrame, 
     test_geo: str, 
@@ -43,15 +62,26 @@ def make_features(
     covariate_names (list of covariate column names)
     """
     # Filter by date range
-    expected_pre_idx = pd.date_range(start=pre_start, end=pre_end, freq='D')
-    expected_post_idx = pd.date_range(start=post_start, end=post_end, freq='D')
+    step_days = infer_step_days(df_wide.index)
+    expected_pre_idx = period_index(df_wide.index, pre_start, pre_end, step_days)
+    expected_post_idx = period_index(df_wide.index, post_start, post_end, step_days)
+    if step_days == 7:
+        if len(expected_pre_idx) < MIN_WEEKLY_PRE_POINTS:
+            raise ValueError(
+                f"Weekly data needs at least {MIN_WEEKLY_PRE_POINTS} pre-period weeks; "
+                f"found {len(expected_pre_idx)}."
+            )
+        if country_code or (latitude is not None and longitude is not None):
+            raise ValueError("Holiday and weather covariates need daily data; this data is weekly.")
+    if len(expected_post_idx) == 0:
+        raise ValueError("No data points fall inside the post-period.")
     
     try:
-        # Reindex to ensure daily frequency. This introduces NaNs for missing days.
+        # Reindex to the data's own frequency. This introduces NaNs for missing dates.
         pre_df = df_wide.reindex(expected_pre_idx)
         post_df = df_wide.reindex(expected_post_idx)
         
-        # Missing days are treated as 0 (e.g. no conversions on that day).
+        # Missing dates are treated as 0 (e.g. no conversions on that day).
         pre_nan = int(pre_df.isna().sum().sum())
         post_nan = int(post_df.isna().sum().sum())
         if pre_nan or post_nan:

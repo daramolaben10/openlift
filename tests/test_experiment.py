@@ -44,3 +44,11 @@ def test_experiment_short_pre(tmp_path):
         
     with pytest.raises(ValueError, match="Pre-period must be at least 14 days"):
         load_experiment_config(str(p))
+
+
+def test_bundled_example_config_is_valid():
+    from pathlib import Path
+    from openlift.core.experiment import load_experiment_config
+
+    path = Path(__file__).parents[1] / "examples/geo_lift_basic/experiment.yaml"
+    assert load_experiment_config(str(path)).experiment.test_geo == "Lagos"

@@ -1,3 +1,10 @@
+# Mean DTW distance per time step between standardised series. In simulation,
+# genuinely related markets mostly score below 0.6 and unrelated noise above it.
+# Unrelated markets that both trend can still score well, so this is a screen,
+# not proof of a valid control.
+POOR_MATCH_DISTANCE = 0.6
+
+
 def calculate_evidence_strength(
     p_positive: float,
     match_score: float = None,
@@ -22,7 +29,7 @@ def calculate_evidence_strength(
         strength = "Moderate"
 
     # Downgrade if the match score is bad (assuming lower is better)
-    if match_score is not None and match_score > 1.5:
+    if match_score is not None and match_score > POOR_MATCH_DISTANCE:
         if strength in ["Very Strong", "Strong"]:
             return "Moderate"
         elif strength == "Moderate":

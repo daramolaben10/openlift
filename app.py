@@ -438,7 +438,9 @@ if df is not None:
 
                         match_score = None
                         try:
-                            matcher = GeoMatcher(df, date_col, geo_col, outcome_col)
+                            # Pre-period only: the campaign itself must not affect match quality
+                            pre_mask = pd.to_datetime(df[date_col]) <= pd.Timestamp(pre_end)
+                            matcher = GeoMatcher(df[pre_mask].copy(), date_col, geo_col, outcome_col)
                             control_matches = matcher.find_controls(
                                 test_geo,
                                 pool_geos=control_geos,
