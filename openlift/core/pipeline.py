@@ -4,7 +4,7 @@ import os
 
 from .io import load_data
 from .experiment import load_experiment_config, ExperimentConfig
-from .features import make_features
+from .features import infer_step_days, make_features, period_index
 from .model_pymc import build_model, fit_model
 from .inference import compute_lift
 from .report import format_json_output
@@ -103,7 +103,27 @@ def _run_pipeline(
     model = build_model(y_pre, X_pre, dow_pre, Z_pre=Z_pre)
     idata = fit_model(model, draws=draws, tune=tune, chains=chains, target_accept=target_accept)
 
-    metrics = compute_lift(idata, y_post, X_post, dow_post, Z_post=Z_post, covariate_names=covariate_names)
+    step_days = infer_step_days(df_wide.index)
+    last_pre = period_index(
+        df_wide.index,
+        pd.Timestamp(exp.pre_period.start_date),
+        pd.Timestamp(exp.pre_period.end_date),
+        step_days,
+    )[-1]
+    post_idx = period_index(
+        df_wide.index,
+        pd.Timestamp(exp.post_period.start_date),
+        pd.Timestamp(exp.post_period.end_date),
+        step_days,
+    )
+    steps_ahead = (post_idx - last_pre).days.to_numpy() // step_days
+
+    metrics = compute_lift(
+        idata, y_post, X_post, dow_post,
+        y_pre=y_pre, X_pre=X_pre, dow_pre=dow_pre,
+        Z_pre=Z_pre, Z_post=Z_post, covariate_names=covariate_names,
+        steps_ahead=steps_ahead,
+    )
 
     pre_days = (exp.pre_period.end_date - exp.pre_period.start_date).days + 1
     post_days = (exp.post_period.end_date - exp.post_period.start_date).days + 1

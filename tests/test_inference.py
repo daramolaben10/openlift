@@ -30,11 +30,21 @@ def test_inference_calc():
     posterior = xr.Dataset({
         "alpha": (("chain", "draw"), np.ones((chains, draws))),
         "beta": (("chain", "draw", "k_dim"), np.ones((chains, draws, K))),
-        "dow_effect": (("chain", "draw", "dow_dim"), np.zeros((chains, draws, 7)))
+        "dow_effect": (("chain", "draw", "dow_dim"), np.zeros((chains, draws, 7))),
+        "trend": (("chain", "draw"), np.zeros((chains, draws))),
+        "rho": (("chain", "draw"), np.zeros((chains, draws))),
+        "nu": (("chain", "draw"), np.full((chains, draws), 30.0)),
+        "sigma": (("chain", "draw"), np.full((chains, draws), 1e-9)),
     })
-    idata = az.InferenceData(posterior=posterior)
-    
-    metrics = compute_lift(idata, y_post, X_post, dow_post)
+    idata = az.InferenceData(
+        posterior=posterior,
+        constant_data=xr.Dataset({"y_loc": 0.0, "y_scale": 1.0}),
+    )
+
+    metrics = compute_lift(
+        idata, y_post, X_post, dow_post,
+        y_pre=np.full(20, 3.0), X_pre=np.ones((20, K)), dow_pre=np.zeros(20, dtype=int),
+    )
     
     # Check mean lift
     expected_daily = 7.0

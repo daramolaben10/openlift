@@ -1,7 +1,7 @@
 from typing import Any, Dict, List, Optional
 
 from .economics import recommend_budget
-from .evidence import calculate_evidence_strength
+from .evidence import POOR_MATCH_DISTANCE, calculate_evidence_strength
 
 
 def build_limitations(
@@ -17,7 +17,7 @@ def build_limitations(
         for warning in data_quality.get("warnings", [])[:4]:
             limitations.append(warning)
 
-    if match_score is not None and match_score > 1.5:
+    if match_score is not None and match_score > POOR_MATCH_DISTANCE:
         limitations.append("Control match quality appears weak; interpret lift conservatively.")
 
     if pre_period_days is not None and pre_period_days < 28:
