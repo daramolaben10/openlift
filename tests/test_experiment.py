@@ -51,4 +51,4 @@ def test_bundled_example_config_is_valid():
     from openlift.core.experiment import load_experiment_config
 
     path = Path(__file__).parents[1] / "examples/geo_lift_basic/experiment.yaml"
-    assert load_experiment_config(str(path)).experiment.test_geo == "Lagos"
+    assert load_experiment_config(str(path)).experiment.test_geo == "Manchester"
