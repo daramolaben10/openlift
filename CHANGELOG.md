@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.0 - 2026-12-22
 
 ### Fixed
 
@@ -14,10 +14,13 @@ could be badly wrong for outcomes above roughly 100 per day.
 - Normalise DTW match scores. Raw distances almost always triggered the "poor match" downgrade.
 - Score match quality on the pre-period only, so the campaign cannot affect it.
 - Fix the bundled example config, which was not valid YAML.
+- Fix `openlift design match` and `openlift design power`, which crashed on every dataset.
+- Install the Gemini and Anthropic packages the app imports, and document an install that provides the `openlift` command.
 
 ### Added
 
 - `benchmarks/calibration.py`, a reproducible check of interval coverage.
+- Tests on every pull request, for Python 3.10 to 3.12.
 
 ### Changed
 
