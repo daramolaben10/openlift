@@ -1,6 +1,7 @@
 import pandas as pd
 from typing import Dict, Any, Optional
 
+from .features import infer_step_days
 from .schema import validate_growth_schema
 
 class DataValidator:
@@ -56,9 +57,10 @@ class DataValidator:
         # Check 3: Date Gaps per Geo
         geos = self.df[self.geo_col].unique()
         has_gaps = False
+        step_days = infer_step_days(self.df[self.date_col])
         for g in geos:
             geo_dates = self.df[self.df[self.geo_col] == g][self.date_col].sort_values()
-            expected_days = (geo_dates.max() - geo_dates.min()).days + 1
+            expected_days = (geo_dates.max() - geo_dates.min()).days // step_days + 1
             actual_days = len(geo_dates)
             if actual_days < expected_days:
                 has_gaps = True

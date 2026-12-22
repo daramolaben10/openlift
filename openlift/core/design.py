@@ -5,7 +5,13 @@ from fastdtw import fastdtw
 from datetime import timedelta
 import logging
 
+from .evidence import POOR_MATCH_DISTANCE
+
 logger = logging.getLogger(__name__)
+
+
+def _standardise(x: np.ndarray) -> np.ndarray:
+    return (x - np.mean(x)) / (np.std(x) or 1.0)
 
 class GeoMatcher:
     def __init__(self, df: pd.DataFrame, date_col: str, geo_col: str, outcome_col: str):
@@ -30,6 +36,9 @@ class GeoMatcher:
     ) -> List[Tuple[str, float]]:
         """
         Find best matching control geos for a given test geo used time-series similarity.
+
+        DTW scores are the mean distance per time step between standardised
+        series, so they do not depend on the KPI's units or the lookback length.
         """
         if pool_geos is None:
             pool_geos = [g for g in self.df_wide.columns if g != test_geo]
@@ -53,7 +62,12 @@ class GeoMatcher:
                 # For univariate series, dist function receives scalars (floats).
                 # scipy.spatial.distance.euclidean expects 1-D arrays, so it fails on scalars.
                 # We use simple absolute difference.
-                dist, _ = fastdtw(target_series, control_series, dist=lambda x, y: abs(x - y))
+                dist, _ = fastdtw(
+                    _standardise(target_series),
+                    _standardise(control_series),
+                    dist=lambda x, y: abs(x - y),
+                )
+                dist /= max(len(target_series), 1)
             elif method == "euclidean":
                 dist = np.linalg.norm(target_series - control_series)
             elif method == "correlation":
@@ -103,7 +117,7 @@ class GeoMatcher:
             rows.append({
                 "geo": geo,
                 "holdout_score": avg_score,
-                "match_quality": "High" if avg_score < 1 else "Medium" if avg_score < 2 else "Low",
+                "match_quality": "High" if avg_score < 0.4 else "Medium" if avg_score <= POOR_MATCH_DISTANCE else "Low",
             })
         rows.sort(key=lambda row: row["holdout_score"])
         return rows[:n_holdouts]

@@ -14,7 +14,7 @@ The easiest way to get this on the open internet is **Streamlit Community Cloud*
 ## 3. Steps to Deploy
 1.  Go to [share.streamlit.io](https://share.streamlit.io/).
 2.  Click **"New App"**.
-3.  Select your GitHub repo (`daramolaworks-create/openlift`).
+3.  Select your GitHub repo (`daramolaben10/openlift`).
 4.  Set the Main file path to `app.py`.
 5.  **Secrets:**
     - If you want to make it easy for users, you can add your generic Google API Key in the "Secrets" settings on Streamlit Cloud, but usually, it's safer to let users enter their own.
@@ -30,7 +30,7 @@ If you have a personal hosting plan (like DigitalOcean, AWS, Linode, or a dedica
 ### Steps:
 1.  **Clone the repo** on your server:
     ```bash
-    git clone https://github.com/daramolaworks-create/openlift.git
+    git clone https://github.com/daramolaben10/openlift.git
     cd openlift
     ```
 2.  **Run with Docker Compose**:

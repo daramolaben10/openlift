@@ -1,34 +1,44 @@
 # Contributing to OpenLift
 
-We love your input! We want to make contributing to OpenLift as easy and transparent as possible, whether it's:
+Bug reports, ideas, test cases and pull requests are all welcome. New here? Look for issues labelled [good first issue](https://github.com/daramolaben10/openlift/labels/good%20first%20issue).
 
-- Reporting a bug
-- Discussing the current state of the code
-- Submitting a fix
-- Proposing new features
+If the README or docs confused you, that is a bug in the docs. Please open an issue and tell us where you got stuck.
 
-## Development Workflow
+## Set up
 
-1.  **Fork the repo** and clone it locally.
-2.  **Install dependencies** using Poetry:
-    ```bash
-    poetry install
-    ```
-3.  **Run tests** to ensure everything is working:
-    ```bash
-    poetry run pytest
-    ```
-4.  **Create your branch** (`git checkout -b my-new-feature`).
-5.  **Commit your changes** (`git commit -am 'Add some feature'`).
-6.  **Push to the branch** (`git push origin my-new-feature`).
-7.  **Create a new Pull Request**.
+```bash
+git clone https://github.com/YOUR-USERNAME/openlift.git
+cd openlift
+python -m venv .venv && source .venv/bin/activate
+pip install -e . pytest
+pytest
+```
 
-## Pull Request Process
+## Make a change
 
-1.  Ensure any install or build dependencies are removed before the end of the layer when doing a build.
-2.  Update the README.md with details of changes to the interface, this includes new environment variables, exposed ports, useful file locations and container parameters.
-3.  Increase the version numbers in any examples files and the README.md to the new version that this Pull Request would represent. The versioning scheme we use is [SemVer](http://semver.org/).
+1. Create a branch: `git checkout -b my-change`
+2. Make the change and add a test for it.
+3. Run `pytest`.
+4. Open a pull request. The same tests run automatically on Python 3.10 to 3.12.
 
-## License
+Small pull requests get reviewed faster. For anything large, open an issue first so we can agree on the approach.
 
-By contributing, you agree that your contributions will be licensed under its MIT License.
+## Changing the statistical model
+
+Run the calibration check and include the before and after numbers in your pull request:
+
+```bash
+python benchmarks/calibration.py --sims 200 --workers 4 --out calibration.json
+```
+
+## Where things live
+
+| Path | What it does |
+| --- | --- |
+| `openlift/core/model_pymc.py` | The Bayesian model |
+| `openlift/core/inference.py` | Turns the fitted model into lift and intervals |
+| `openlift/core/design.py` | Geo matching and power analysis |
+| `openlift/cli/main.py` | The command line |
+| `app.py` | The Streamlit app |
+
+Contributions are licensed under the [MIT License](LICENSE).

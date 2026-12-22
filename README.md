@@ -1,17 +1,49 @@
 # OpenLift
 
+[![tests](https://github.com/daramolaben10/openlift/actions/workflows/tests.yml/badge.svg)](https://github.com/daramolaben10/openlift/actions/workflows/tests.yml)
 [![Python](https://img.shields.io/badge/python-3.9--3.12-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
-OpenLift is an open-source incrementality platform for marketing teams. It helps you design geo-lift tests, match control markets, estimate Bayesian counterfactual lift, and turn the result into a decision: scale, hold, cut, or retest.
+**Find out whether your marketing caused the sales, or would have happened anyway.**
 
-It is built for the questions attribution dashboards cannot answer cleanly:
+OpenLift is a free, open-source tool for geo-lift tests. Run a campaign in one market, keep similar markets as controls, and OpenLift estimates what would have happened without it. You get the lift, an honest range around it, and a recommendation: scale, hold, cut, or retest.
 
-- Did this campaign create incremental revenue or conversions?
-- Which markets should be used as test and control geos?
-- Was the experiment strong enough to trust?
-- What should the next experiment be?
-- How should spend change if the result is positive, weak, or negative?
+![Actual sales against expected sales without the campaign, for the bundled example](assets/example-lift.png)
+
+## Try it in two minutes
+
+```bash
+git clone https://github.com/daramolaben10/openlift.git
+cd openlift
+python -m venv .venv && source .venv/bin/activate
+pip install -e .
+openlift run examples/geo_lift_basic/experiment.yaml --out results.json
+openlift report results.json
+```
+
+Prefer an interface? Run `streamlit run app.py`, or `docker compose up` and open `localhost:8501`.
+
+Python 3.10 to 3.12 is recommended. You need a C++ compiler for reasonable speed (Xcode command line tools on a Mac, `build-essential` on Debian or Ubuntu).
+
+## Can you trust the numbers?
+
+We simulate experiments where the true lift is known, run them through the full pipeline, and check the answers. A 90% interval should contain the truth about 90% of the time.
+
+| Simulated data | True lift inside the 90% interval | Zero-lift tests called positive (target 5%) | 5% lift detected | 10% lift detected |
+| --- | --- | --- | --- | --- |
+| Stable markets | 89% | 7.5% | 100% | 100% |
+| Same, 1,000x larger KPI | 89.5% | 7.5% | 100% | 100% |
+| Occasional spikes | 92% | 1.5% | 100% | 98.5% |
+| Drifting markets | 86.5% | 1.5% | 54% | 95.5% |
+| Weekly data, drifting | 86.5% | 6% | 42% | 73% |
+
+Each row is 200 simulated experiments, about a third of them with zero lift. Drifting markets are slightly overconfident, and small lifts are hard to detect there. Simulated markets are simpler than real ones, so this does not prove calibration on your data.
+
+Check it yourself:
+
+```bash
+python benchmarks/calibration.py --sims 200 --workers 4 --out calibration.json
+```
 
 ## What OpenLift Does
 
@@ -24,24 +56,6 @@ It is built for the questions attribution dashboards cannot answer cleanly:
 - **Scorecard memory**: stores local experiment history and summarizes cumulative evidence over time.
 - **Reporting**: generates Markdown and HTML experiment reports.
 - **Connectors**: CSV, Google Sheets, Google Ads, and Meta Ads connector interfaces.
-
-## Install
-
-Python 3.10 or 3.11 is recommended.
-
-```bash
-git clone https://github.com/daramolaworks-create/openlift.git
-cd openlift
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Poetry is also supported:
-
-```bash
-poetry install
-```
 
 ## Run The App
 
@@ -110,6 +124,19 @@ A runnable example is available at:
 - [Theory](docs/theory.md)
 - [Beta onboarding](docs/beta_onboarding.md)
 - [Product roadmap](docs/roadmap.md)
+
+## Known limitations
+
+- Power analysis uses a simpler noise model than the lift estimate, so it can be optimistic. It also assumes daily data.
+- Weekly data needs at least 8 pre-period weeks and does not support holiday or weather covariates.
+- In daily data, missing days count as zero. Fill real gaps before you run a test.
+- On recent versions of Xcode, PyTensor may fail to link with `library 'd64' not found`. Docker avoids this.
+
+## Contributing
+
+Bug reports, real-world test cases and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or an [open issue](https://github.com/daramolaben10/openlift/issues).
+
+If OpenLift helps you, a star helps other people find it.
 
 ## Project Status
 
