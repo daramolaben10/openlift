@@ -1,5 +1,5 @@
 __all__ = ["app", "run_geo_lift", "run_geo_lift_df"]
-__version__ = "3.0.0"
+__version__ = "3.1.0"
 
 
 def __getattr__(name):

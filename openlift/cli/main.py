@@ -95,6 +95,15 @@ from openlift.core.io import load_data
 design_app = typer.Typer(help="Design assistant tools.")
 app.add_typer(design_app, name="design")
 
+
+def _load_long(path: str, date_col: str, geo_col: str, outcome_col: str):
+    """The design tools take one row per date and geo, not load_data's wide table."""
+    wide = load_data(path, date_col, geo_col, outcome_col)
+    return wide.reset_index().melt(
+        id_vars=date_col, var_name=geo_col, value_name=outcome_col
+    ).dropna(subset=[outcome_col])
+
+
 @design_app.command("match")
 def match_geos(
     data: str = typer.Option(..., help="Path to data CSV"),
@@ -109,7 +118,7 @@ def match_geos(
     Find the best matching control markets for a target market.
     """
     typer.echo(f"Loading data from {data}...")
-    df = load_data(data, date_col, geo_col, outcome_col)
+    df = _load_long(data, date_col, geo_col, outcome_col)
     
     matcher = GeoMatcher(df, date_col, geo_col, outcome_col)
     matches = matcher.find_controls(target, lookback_days=lookback, n_controls=top_k)
@@ -136,7 +145,7 @@ def power_analysis(
     control_list = [c.strip() for c in controls.split(",")]
     
     typer.echo(f"Loading data from {data}...")
-    df = load_data(data, date_col, geo_col, outcome_col)
+    df = _load_long(data, date_col, geo_col, outcome_col)
     
     pa = PowerAnalysis(df, date_col, geo_col, outcome_col)
     
