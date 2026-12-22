@@ -15,6 +15,8 @@ could be badly wrong for outcomes above roughly 100 per day.
 - Score match quality on the pre-period only, so the campaign cannot affect it.
 - Fix the bundled example config, which was not valid YAML.
 - Fix `openlift design match` and `openlift design power`, which crashed on every dataset.
+- Fix the app crashing on the results page with new installs (pyarrow 26 needs NumPy 2).
+- Default the app to usable test dates.
 - Install the Gemini and Anthropic packages the app imports, and document an install that provides the `openlift` command.
 
 ### Added
