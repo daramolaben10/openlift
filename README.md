@@ -21,7 +21,7 @@ openlift run examples/geo_lift_basic/experiment.yaml --out results.json
 openlift report results.json
 ```
 
-Prefer an interface? Run `streamlit run app.py`, or `docker compose up` and open `localhost:8501`.
+Prefer an interface? Run `streamlit run demo.py` to try it with example data, `streamlit run app.py` to use your own, or `docker compose up` and open `localhost:8501`.
 
 Python 3.10 to 3.12 is recommended. You need a C++ compiler for reasonable speed (Xcode command line tools on a Mac, `build-essential` on Debian or Ubuntu).
 

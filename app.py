@@ -1,3 +1,6 @@
+import os
+
+import altair as alt
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -17,7 +20,67 @@ from openlift.core.report_generator import MarkdownReportGenerator
 from openlift.core.decision import build_decision_summary
 from openlift.core.creative import analyze_creative_lift, infer_creative_columns
 from openlift.core.experiment_designer import recommend_next_experiment
-from openlift.core.memory import ExperimentRegistry
+from openlift.core.memory import ExperimentRegistry, InMemoryRegistry
+# demo.py sets this for the public demo: example data, no credentials, nothing saved
+DEMO = os.environ.get("OPENLIFT_DEMO") == "1"
+EXAMPLE_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "examples/geo_lift_basic/data.csv")
+
+
+def get_registry():
+    if DEMO:
+        return InMemoryRegistry(st.session_state.setdefault("demo_records", []))
+    return ExperimentRegistry()
+
+
+def lift_chart(df, results, date_col, geo_col, outcome_col):
+    """Actual outcome against what the model expected without the campaign (90% range)."""
+    e = results["metrics"]["expected_without_campaign"]
+    expected = pd.DataFrame(
+        {"date": pd.to_datetime(e["dates"]), "value": e["mean"], "low": e["low_90"], "high": e["high_90"]}
+    )
+    actual = (
+        df[df[geo_col] == results["test_geo"]]
+        .groupby(date_col, as_index=False)[outcome_col].sum()
+        .rename(columns={date_col: "date", outcome_col: "value"})
+    )
+    span = expected["date"].max() - expected["date"].min()
+    actual = actual[actual["date"].between(expected["date"].min() - 1.5 * span, expected["date"].max())]
+    lines = pd.concat([
+        actual.assign(series="Actual"),
+        expected[["date", "value"]].assign(series="Expected without the campaign"),
+    ])
+    x = alt.X("date:T", title=None, axis=alt.Axis(format="%-d %b", tickCount=8))
+    y = alt.Y("value:Q", title=outcome_col, scale=alt.Scale(zero=False))
+    names = ["Actual", "Expected without the campaign"]
+    band = alt.Chart(expected).mark_area(opacity=0.2, color="#6b7280").encode(
+        x=x, y=alt.Y("low:Q", title=outcome_col, scale=alt.Scale(zero=False)), y2="high:Q"
+    )
+    line = alt.Chart(lines).mark_line(strokeWidth=2.5).encode(
+        x=x, y=y,
+        color=alt.Color("series:N", scale=alt.Scale(domain=names, range=["#ff5a1f", "#6b7280"]),
+                        legend=alt.Legend(title=None, orient="top", labelLimit=300)),
+        strokeDash=alt.StrokeDash("series:N", scale=alt.Scale(domain=names, range=[[1, 0], [5, 4]]), legend=None),
+        tooltip=[alt.Tooltip("date:T"), alt.Tooltip("series:N", title=""), alt.Tooltip("value:Q", format=",.1f")],
+    )
+    start = alt.Chart(expected.head(1)).mark_rule(color="#0e0f12").encode(x="date:T")
+    return (band + line + start).properties(height=380)
+
+
+def lift_histogram(metrics, outcome_col):
+    d = metrics["posterior_lift_distribution"]
+    total = sum(d["histogram_counts"])
+    bins = pd.DataFrame({
+        "from": d["histogram_edges"][:-1], "to": d["histogram_edges"][1:],
+        "share": [c / total for c in d["histogram_counts"]],
+    })
+    return alt.Chart(bins).mark_bar(color="#ff5a1f", stroke="white").encode(
+        x=alt.X("from:Q", scale=alt.Scale(zero=False), title=f"Extra {outcome_col}", axis=alt.Axis(tickCount=8, format=",.0f", grid=False)), x2="to:Q",
+        y=alt.Y("share:Q", title="Probability", axis=alt.Axis(format="%")), y2=alt.datum(0),
+        tooltip=[alt.Tooltip("from:Q", format=",.0f"), alt.Tooltip("to:Q", format=",.0f"),
+                 alt.Tooltip("share:Q", title="Probability", format=".1%")],
+    ).properties(height=240)
+
+
 # Check which optional connectors are available
 HAS_GOOGLE_ADS = GoogleAdsConnector is not None
 HAS_META_ADS = MetaAdsConnector is not None
@@ -81,10 +144,10 @@ st.markdown(
 st.sidebar.header("Data Source")
 
 # Build available sources
-_sources = ["CSV Upload", "Google Sheets"]
-if HAS_GOOGLE_ADS:
+_sources = ["Example data", "CSV Upload"] if DEMO else ["CSV Upload", "Google Sheets"]
+if HAS_GOOGLE_ADS and not DEMO:
     _sources.append("Google Ads")
-if HAS_META_ADS:
+if HAS_META_ADS and not DEMO:
     _sources.append("Meta Ads")
 
 data_source = st.sidebar.radio("Load data from:", _sources, index=0, horizontal=True)
@@ -92,7 +155,11 @@ data_source = st.sidebar.radio("Load data from:", _sources, index=0, horizontal=
 uploaded_file = None
 df = None
 
-if data_source == "CSV Upload":
+if data_source == "Example data":
+    uploaded_file = EXAMPLE_CSV
+    st.sidebar.caption("Simulated sales for four cities. The campaign ran in Lagos from 1 January 2025.")
+
+elif data_source == "CSV Upload":
     uploaded_file = st.sidebar.file_uploader("Upload CSV (date, geo, outcome)", type=["csv"])
 
 # ------------------------------------------------------------------
@@ -246,50 +313,53 @@ if uploaded_file is not None:
     def load_csv(file):
         return pd.read_csv(file)
     df = load_csv(uploaded_file)
+    if data_source == "Example data":
+        df = df.rename(columns={"outcome": "sales"})
 
 if df is not None:
     
     st.sidebar.success(f"Loaded {len(df)} rows.")
     
     # LLM Config
-    st.sidebar.divider()
-    st.sidebar.subheader("🤖 AI Co-Pilot")
-    llm_provider_selection = st.sidebar.selectbox(
-        "Provider",
-        ["Gemini", "Claude (Anthropic)", "DeepSeek (Reasoner)", "Ollama (Local)"],
-        index=0,
-    )
-
     api_key = None
     model_name = None
     provider_key = "gemini"
 
-    if llm_provider_selection == "Gemini":
-        provider_key = "gemini"
-        api_key = st.sidebar.text_input("Gemini API Key", type="password", help="Enter Google AI Studio key.")
-        model_name = st.sidebar.text_input("Gemini Model", value="gemini-2.5-flash", help="e.g. gemini-2.5-flash, gemini-1.5-pro")
-    elif llm_provider_selection == "Claude (Anthropic)":
-        provider_key = "claude"
-        api_key = st.sidebar.text_input("Anthropic API Key", type="password", help="Enter your Anthropic API key.")
-        model_name = st.sidebar.text_input("Claude Model", value="claude-sonnet-4-6", help="e.g. claude-sonnet-4-6, claude-opus-4-8")
-    elif llm_provider_selection == "DeepSeek (Reasoner)":
-        provider_key = "deepseek"
-        api_key = st.sidebar.text_input("DeepSeek API Key", type="password", help="Enter DeepSeek API key.")
-        model_name = st.sidebar.text_input("DeepSeek Model", value="deepseek-reasoner", help="defaults to deepseek-reasoner")
-    else:
-        provider_key = "ollama"
-        model_name = st.sidebar.text_input("Local Model Name", value="llama3", help="Make sure you have this model installed via 'ollama pull llama3'")
-        st.sidebar.info("Ensure Ollama is running (`ollama serve`).")
-        is_cloud = False
-        try:
-            if hasattr(st, "context") and hasattr(st.context, "headers"):
-                host = st.context.headers.get("host", "")
-                if "streamlit.app" in str(host):
-                    is_cloud = True
-        except Exception:
-            pass
-        if is_cloud:
-            st.sidebar.warning("⚠️ **Cloud Note:** Ollama (Local) will NOT work on Streamlit Cloud. Switch to Gemini or Claude.")
+    if not DEMO:
+        st.sidebar.divider()
+        st.sidebar.subheader("🤖 AI Co-Pilot")
+        llm_provider_selection = st.sidebar.selectbox(
+            "Provider",
+            ["Gemini", "Claude (Anthropic)", "DeepSeek (Reasoner)", "Ollama (Local)"],
+            index=0,
+        )
+
+        if llm_provider_selection == "Gemini":
+            provider_key = "gemini"
+            api_key = st.sidebar.text_input("Gemini API Key", type="password", help="Enter Google AI Studio key.")
+            model_name = st.sidebar.text_input("Gemini Model", value="gemini-2.5-flash", help="e.g. gemini-2.5-flash, gemini-1.5-pro")
+        elif llm_provider_selection == "Claude (Anthropic)":
+            provider_key = "claude"
+            api_key = st.sidebar.text_input("Anthropic API Key", type="password", help="Enter your Anthropic API key.")
+            model_name = st.sidebar.text_input("Claude Model", value="claude-sonnet-4-6", help="e.g. claude-sonnet-4-6, claude-opus-4-8")
+        elif llm_provider_selection == "DeepSeek (Reasoner)":
+            provider_key = "deepseek"
+            api_key = st.sidebar.text_input("DeepSeek API Key", type="password", help="Enter DeepSeek API key.")
+            model_name = st.sidebar.text_input("DeepSeek Model", value="deepseek-reasoner", help="defaults to deepseek-reasoner")
+        else:
+            provider_key = "ollama"
+            model_name = st.sidebar.text_input("Local Model Name", value="llama3", help="Make sure you have this model installed via 'ollama pull llama3'")
+            st.sidebar.info("Ensure Ollama is running (`ollama serve`).")
+            is_cloud = False
+            try:
+                if hasattr(st, "context") and hasattr(st.context, "headers"):
+                    host = st.context.headers.get("host", "")
+                    if "streamlit.app" in str(host):
+                        is_cloud = True
+            except Exception:
+                pass
+            if is_cloud:
+                st.sidebar.warning("⚠️ **Cloud Note:** Ollama (Local) will NOT work on Streamlit Cloud. Switch to Gemini or Claude.")
 
     llm = LLMService(provider=provider_key, api_key=api_key, model_name=model_name)
     
@@ -317,6 +387,7 @@ if df is not None:
     min_date = df[date_col].min().date()
     max_date = df[date_col].max().date()
     all_geos = sorted(df[geo_col].unique().tolist())
+    is_example = data_source == "Example data"
     
     # --- DATA QUALITY DIAGNOSTICS ---
     validator = DataValidator(df, date_col, geo_col, outcome_col, cost_col)
@@ -346,12 +417,14 @@ if df is not None:
         
         c1, c2 = st.columns(2)
         with c1:
-            test_geo = st.selectbox("Test Geo", all_geos, key="run_test")
+            test_geo = st.selectbox("Test Geo", all_geos, index=all_geos.index("Lagos") if is_example else 0, key="run_test")
         with c2:
             control_geos = st.multiselect("Control Geos", [g for g in all_geos if g != test_geo], default=[g for g in all_geos if g != test_geo][:5], key="run_controls")
             
         # Start with a usable split (first 80% before, the rest after); users set the real dates
         default_pre_end = min_date + (max_date - min_date) * 0.8
+        if is_example:
+            default_pre_end = pd.Timestamp("2024-12-31").date()
         default_post_start = min(default_pre_end + pd.Timedelta(days=1), max_date)
 
         col_dates = st.columns(4)
@@ -520,7 +593,7 @@ if df is not None:
                             post_period_days=(post_end - post_start).days + 1,
                         )
                         results["decision"] = decision
-                        ExperimentRegistry().add_result(results)
+                        get_registry().add_result(results)
 
                         k1, k2, k3, k4 = st.columns(4)
                         k1.metric("Incremental Lift (Y)", f"{m['incremental_outcome_mean']:.1f}")
@@ -534,12 +607,14 @@ if df is not None:
                         else:
                             k4.metric("Input Shift", "-", "Select Input Col to see ROI")
 
+                        low, high = m["incremental_outcome_hdi_90"]
+                        st.subheader("Actual vs expected without the campaign")
+                        st.altair_chart(lift_chart(df, results, date_col, geo_col, outcome_col))
+                        st.caption(f"90% interval for the total lift: {low:,.0f} to {high:,.0f}. The shaded band is the daily 90% range.")
+
                         if m.get("posterior_lift_distribution"):
                             st.subheader("Posterior Lift Distribution")
-                            posterior_preview = pd.DataFrame({
-                                "Incremental lift": m["posterior_lift_distribution"]["samples_preview"]
-                            })
-                            st.bar_chart(posterior_preview)
+                            st.altair_chart(lift_histogram(m, outcome_col))
 
                         # Efficiency / ROI
                         if has_input and m['incremental_outcome_mean'] > 0 and input_change_abs > 0:
@@ -609,13 +684,16 @@ if df is not None:
                         
                         # Standard Rule-Based Insight (Fallback)
                         lift_sign = "POSITIVE" if m['incremental_outcome_mean'] > 0 else "NEGATIVE"
+                        p = m["p_positive"]
+                        chance = "more than 99%" if p > 0.99 else "less than 1%" if p < 0.01 else f"{p:.0%}"
+                        sure = f"The model puts the chance of a positive lift at **{chance}**."
                         insight_text = f"""
                         **What happened?**
                         We observed a **{m['lift_pct_mean']:.1%} {lift_sign.lower()} lift** in {outcome_col} during the test period. 
                         This means your campaign generated approximately **{m['incremental_outcome_mean']:.0f} extra {outcome_col}** that wouldn't have happened otherwise.
                         
                         **How sure are we?**
-                        We are **{m['p_positive']*100:.1f}% confident** that this lift is real.
+                        {sure}
                         """
                         st.markdown(insight_text)
                         
@@ -653,7 +731,7 @@ if df is not None:
                                     st.info(f"🤖 **AI Co-Pilot Verdict:**\n\n{content}")
                         elif api_key: # Key entered but invalid?
                              st.warning("AI Key provided but client failed to initialize.")
-                        else:
+                        elif not DEMO:
                              if provider_key == "gemini":
                                  st.markdown("*Tip: Enter Gemini API Key in sidebar for AI analysis.*")
                              elif provider_key == "deepseek":
@@ -661,7 +739,8 @@ if df is not None:
                              else:
                                  st.warning("Ollama provider selected but not available.")
                         
-                        st.json(results)
+                        with st.expander("Full results (JSON)"):
+                            st.json(results)
                         
                     except Exception as e:
                         st.error(f"Error: {e}")
@@ -1144,7 +1223,7 @@ if df is not None:
     # ==========================================
     with tab7:
         st.header("Incrementality Scorecard")
-        registry = ExperimentRegistry()
+        registry = get_registry()
         scorecard = registry.scorecard()
         s1, s2, s3, s4 = st.columns(4)
         s1.metric("Completed", scorecard["completed_experiments"])
