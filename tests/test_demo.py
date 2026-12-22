@@ -22,3 +22,16 @@ def test_demo_measures_example_and_keeps_visitors_separate(tmp_path, monkeypatch
     other = AppTest.from_file(DEMO, default_timeout=60).run()
     assert {m.label: m.value for m in other.metric}["Completed"] == "0"
     assert not (tmp_path / ".openlift").exists()
+
+
+def test_demo_does_not_serve_a_stale_example_file():
+    # A redeploy can change the example file while Streamlit's cache survives
+    from unittest.mock import patch
+    import pandas as pd
+
+    real = pd.read_csv
+    old = lambda *a, **k: real(*a, **k).assign(geo=lambda d: d["geo"].replace("Birmingham", "Old City"))
+    with patch("pandas.read_csv", old):
+        assert "Old City" in AppTest.from_file(DEMO, default_timeout=60).run().selectbox(key="run_test").options
+    fresh = AppTest.from_file(DEMO, default_timeout=60).run()
+    assert "Old City" not in fresh.selectbox(key="run_test").options
