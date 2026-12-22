@@ -53,6 +53,7 @@ GEO_COORDINATES: Dict[str, Tuple[float, float]] = {
     "manchester": (53.48, -2.24),
     "birmingham": (52.49, -1.89),
     "leeds": (53.80, -1.55),
+    "bristol": (51.45, -2.59),
     "glasgow": (55.86, -4.25),
     # Europe
     "paris": (48.86, 2.35),

@@ -5,7 +5,7 @@ from pathlib import Path
 def generate_data():
     np.random.seed(42)
     dates = pd.date_range(start="2024-10-01", end="2025-01-21", freq="D")
-    geos = ["Lagos", "Ibadan", "Abeokuta", "Benin"]
+    geos = ["Manchester", "Leeds", "Birmingham", "Bristol"]
     
     data = []
     
@@ -29,8 +29,8 @@ def generate_data():
         # Outcome
         y = trend + seasonality + geo_effect + noise
         
-        # Add Lift to Lagos in Post period
-        if geo == "Lagos":
+        # Add Lift to Manchester in Post period
+        if geo == "Manchester":
             is_post = dates >= post_start_date
             lift = 10  # constant lift
             y[is_post] += lift
