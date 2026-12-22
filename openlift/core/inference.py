@@ -134,6 +134,13 @@ def compute_lift(
         },
     }
     
+    low, high = np.quantile(y_hat_samples, [0.05, 0.95], axis=0)
+    metrics["expected_without_campaign"] = {
+        "mean": [float(x) for x in y_hat_samples.mean(axis=0)],
+        "low_90": [float(x) for x in low],
+        "high_90": [float(x) for x in high],
+    }
+
     if covariate_effects:
         metrics["covariate_effects"] = covariate_effects
     
