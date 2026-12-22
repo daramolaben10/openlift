@@ -9,4 +9,6 @@
 -   Single test geo only.
 -   No automatic outlier detection.
 -   Linear relationship assumed (though Bayesian regression handles uncertainty well).
--   No holidays/special events logic beyond day-of-week.
+-   Holiday and weather covariates are optional and need daily data.
+-   Weekly data needs at least 8 pre-period weeks.
+-   A linear trend is assumed to continue through the test. A pre-period trend that bends will bias the lift.
