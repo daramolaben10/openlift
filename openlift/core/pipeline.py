@@ -124,6 +124,7 @@ def _run_pipeline(
         Z_pre=Z_pre, Z_post=Z_post, covariate_names=covariate_names,
         steps_ahead=steps_ahead,
     )
+    metrics["expected_without_campaign"]["dates"] = [str(d.date()) for d in post_idx]
 
     pre_days = (exp.pre_period.end_date - exp.pre_period.start_date).days + 1
     post_days = (exp.post_period.end_date - exp.post_period.start_date).days + 1
