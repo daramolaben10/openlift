@@ -1,5 +1,6 @@
 import typer
 import json
+from time import perf_counter
 from openlift.core.pipeline import run_geo_lift
 from openlift.core.report import print_summary
 import openlift
@@ -54,11 +55,14 @@ def run(
     Run the geo-lift experiment.
     """
     typer.echo(f"Running experiment from {config}...")
+    typer.echo("Fitting the model. The first run can take longer because the model compiles.")
+    started = perf_counter()
     try:
         results = run_geo_lift(config)
     except Exception as e:
         typer.echo(f"Error: {e}", err=True)
         raise typer.Exit(code=1)
+    typer.echo(f"Finished in {perf_counter() - started:.1f} seconds.")
     
     # Save results
     with open(out, "w") as f:
